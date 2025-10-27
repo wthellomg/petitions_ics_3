@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- Petition header with title and status -->
+<div class="bg-white rounded-lg shadow-md p-6 mb-8">
+    <div class="flex justify-between items-start mb-4">
+        <div class="flex-1">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ item.title }}</h1>
+            <div class="flex items-center space-x-4">
+                <span class="text-sm text-gray-500">Petition #{{ item.id }}</span>
+                <!-- AFTER -->
+                <span class="... {% if item.status == 'open' %}bg-green-100 text-green-800
+{% elif item.status == 'closed' %}bg-red-100 text-red-800
+{% else %}bg-gray-100 text-gray-800{% endif %}">
+                    {{ item.status }}
+                </span>
+            </div>
+        </div>
+        {% if request.session.get('role') == 'admin' %}
+        <div class="flex space-x-2">
+            <a href="/petitions/{{ item.id }}/edit"
+               class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors">
+                Edit
+            </a>
+            <form action="/petitions/{{ item.id }}/delete" method="post" class="inline">
+                <button type="submit"
+                        class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                        onclick="return confirm('Are you sure you want to delete this petition?')">
+                    Delete
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Petition description -->
+    <div class="prose max-w-none">
+        <h3 class="text-lg font-semibold text-gray-900 mb-3">Description</h3>
+        <div class="text-gray-700 leading-relaxed whitespace-pre-wrap">{{ item.description }}</div>
+    </div>
+</div>
+
+<!-- Signatures section -->
+<div class="bg-white rounded-lg shadow-md p-6 mb-8">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-semibold text-gray-900">Signatures</h2>
+        <div class="bg-primary-100 text-primary-800 px-3 py-1 rounded-full text-sm font-medium">
+            {{ sign_count }} signatures
+        </div>
+    </div>
+
+    {% if signatures and signatures|length > 0 %}
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Signer Name
+                </th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User ID</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Signed On
+                </th>
+            </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+            {% for s in signatures %}
+            <tr class="hover:bg-gray-50 transition-colors">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">#{{ s.id }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ s.signer_name }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {% if s.user_id %}
+                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    User #{{ s.user_id }}
+                  </span>
+                    {% else %}
+                    <span class="text-gray-400">-</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ s.created_at.strftime('%Y-%m-%d %H:%M')
+                    if s.created_at else '-' }}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-8">
+        <svg class="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+        </svg>
+        <h3 class="text-lg font-medium text-gray-900 mb-2">No signatures yet</h3>
+        <p class="text-gray-500">Be the first to sign this petition!</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Sign petition section -->
+<div class="bg-white rounded-lg shadow-md p-6 mb-8">
+    <h3 class="text-xl font-semibold text-gray-900 mb-4">Sign This Petition</h3>
+
+    {% if request.session.get('user_id') %}
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+        <p class="text-sm text-blue-800">
+            <strong>You will sign as:</strong> {{ request.session.get('email') }}
+        </p>
+    </div>
+
+    <form action="/petitions/{{ item.id }}/sign" method="post">
+        <button type="submit"
+                class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+            </svg>
+            Sign Petition
+        </button>
+    </form>
+
+    {% if error %}
+    <div class="mt-4 bg-red-50 border border-red-200 rounded-lg p-4">
+        <p class="text-red-800 text-sm">{{ error }}</p>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="text-center py-6">
+        <svg class="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+        </svg>
+        <h4 class="text-lg font-medium text-gray-900 mb-2">Login Required</h4>
+        <p class="text-gray-600 mb-4">You must be logged in to sign this petition.</p>
+        <a href="/auth/login"
+           class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">
+            Login to Sign
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Navigation -->
+<div class="flex justify-between items-center">
+    <a href="/petitions/"
+       class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center">
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+        </svg>
+        Back to Petitions
+    </a>
+
+    {% if request.session.get('user_id') %}
+    <a href="/petitions/new"
+       class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center">
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+        </svg>
+        Create New Petition
+    </a>
+    {% endif %}
+</div>
+{% endblock %}

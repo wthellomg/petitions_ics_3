@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- Page header with title and create button -->
+<div class="flex justify-between items-center mb-8">
+  <h1 class="text-3xl font-bold text-gray-900">Petitions</h1>
+  {% if request.session.get('user_id') %}
+    <a href="/petitions/new" class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center">
+      <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+      </svg>
+      Create New Petition
+    </a>
+  {% else %}
+    <div class="text-center">
+      <p class="text-gray-600 mb-2">Login to create a new petition</p>
+      <a href="/auth/login" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+        Login
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Search and filter form -->
+<div class="bg-white rounded-lg shadow-md p-6 mb-8">
+  <form action="/petitions/" method="get" class="flex flex-wrap gap-4 items-end">
+    <div class="flex-1 min-w-64">
+      <label class="block text-sm font-medium text-gray-700 mb-2">Filter by Status</label>
+      <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+        <option value="open" {% if not status or status=="open" %}selected{% endif %}>Open</option>
+        <option value="closed" {% if status=="closed" %}selected{% endif %}>Closed</option>
+      </select>
+    </div>
+    <div class="flex-1 min-w-64">
+      <label class="block text-sm font-medium text-gray-700 mb-2">Search by Title</label>
+      <input type="text" name="q" value="{{ q or '' }}" placeholder="Enter petition title..." 
+             class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"/>
+    </div>
+    <div class="flex gap-2">
+      <button type="submit" class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-2 rounded-md font-medium transition-colors">
+        Apply Filters
+      </button>
+      <a href="/petitions/" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-md font-medium transition-colors">
+        Reset
+      </a>
+    </div>
+  </form>
+</div>
+
+<!-- Petitions list -->
+<div class="bg-white rounded-lg shadow-md overflow-hidden">
+  {% if items and items|length > 0 %}
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+          {% for it in items %}
+            <tr class="hover:bg-gray-50 transition-colors">
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">#{{ it.id }}</td>
+              <td class="px-6 py-4">
+                <a href="/petitions/{{ it.id }}" class="text-lg font-medium text-primary-600 hover:text-primary-700 transition-colors">
+                  {{ it.title }}
+                </a>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                  {% if it.status == 'open' %}bg-green-100 text-green-800
+                  {% elif it.status == 'closed' %}bg-red-100 text-red-800
+                  {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                  {{ it.status }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                {% if request.session.get('role') == 'admin' %}
+                  <div class="flex space-x-2">
+                    <a href="/petitions/{{ it.id }}/edit" class="text-indigo-600 hover:text-indigo-900 transition-colors">
+                      Edit
+                    </a>
+                    <form action="/petitions/{{ it.id }}/delete" method="post" class="inline">
+                      <button type="submit" class="text-red-600 hover:text-red-900 transition-colors" 
+                              onclick="return confirm('Are you sure you want to delete this petition?')">
+                        Delete
+                      </button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span class="text-gray-400">-</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-12">
+      <svg class="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+      </svg>
+      <h3 class="text-lg font-medium text-gray-900 mb-2">No petitions found</h3>
+      <p class="text-gray-500">
+        {% if status or q %}
+          Try adjusting your search criteria or 
+          <a href="/petitions/" class="text-primary-600 hover:text-primary-700">clear all filters</a>.
+        {% else %}
+          Be the first to 
+          {% if request.session.get('user_id') %}
+            <a href="/petitions/new" class="text-primary-600 hover:text-primary-700">create a petition</a>.
+          {% else %}
+            <a href="/auth/register" class="text-primary-600 hover:text-primary-700">register</a> and create a petition.
+          {% endif %}
+        {% endif %}
+      </p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

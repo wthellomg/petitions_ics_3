@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- Hero section with welcome message -->
+<div class="text-center mb-12">
+    <h1 class="text-4xl font-bold text-gray-900 mb-4">Petitions Information System</h1>
+    <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+        A democratic platform where citizens can create petitions and support causes they believe in.
+        All content is server-rendered for optimal performance and accessibility.
+    </p>
+</div>
+
+<!-- Quick actions section -->
+<div class="bg-white rounded-lg shadow-md p-6 mb-8">
+    <h2 class="text-2xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
+    {% if request.session.get('user_id') %}
+    <div class="flex flex-wrap gap-4">
+        <a href="/petitions/new"
+           class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            Create a Petition
+        </a>
+        <a href="/petitions/"
+           class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+            </svg>
+            Browse Petitions
+        </a>
+        <a href="/api-docs"
+           class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+            </svg>
+            API Documentation
+        </a>
+        {% if request.session.get('role') == 'admin' %}
+        <span class="bg-red-100 text-red-800 px-3 py-2 rounded-lg text-sm font-medium">
+          Admin: Manage petitions from the list
+        </span>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="flex flex-wrap gap-4 items-center">
+        <p class="text-gray-600">Get started by creating an account or logging in:</p>
+        <a href="/auth/register"
+           class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">
+            Register
+        </a>
+        <a href="/auth/login"
+           class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">
+            Login
+        </a>
+        <a href="/petitions/" class="text-primary-600 hover:text-primary-700 font-medium">
+            Browse Petitions
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Statistics dashboard -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="bg-white rounded-lg shadow-md p-6 text-center">
+        <div class="text-3xl font-bold text-primary-600 mb-2">{{ stats.users }}</div>
+        <div class="text-gray-600">Total Users</div>
+    </div>
+    <div class="bg-white rounded-lg shadow-md p-6 text-center">
+        <div class="text-3xl font-bold text-green-600 mb-2">{{ stats.petitions }}</div>
+        <div class="text-gray-600">Total Petitions</div>
+    </div>
+    <div class="bg-white rounded-lg shadow-md p-6 text-center">
+        <div class="text-3xl font-bold text-purple-600 mb-2">{{ stats.signatures }}</div>
+        <div class="text-gray-600">Total Signatures</div>
+    </div>
+</div>
+
+<!-- Recent petitions section -->
+<div class="bg-white rounded-lg shadow-md p-6 mb-8">
+    <h2 class="text-2xl font-semibold text-gray-900 mb-4">Recent Petitions</h2>
+    {% if recent and recent|length > 0 %}
+    <div class="space-y-4">
+        {% for p in recent %}
+        <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+            <div class="flex justify-between items-start">
+                <div class="flex-1">
+                    <a href="/petitions/{{ p.id }}"
+                       class="text-lg font-medium text-primary-600 hover:text-primary-700 transition-colors">
+                        {{ p.title }}
+                    </a>
+                    <div class="mt-1">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+{% if p.status == 'open' %}bg-green-100 text-green-800
+{% elif p.status == 'closed' %}bg-red-100 text-red-800
+{% else %}bg-gray-100 text-gray-800{% endif %}">
+                  {{ p.status }}
+                </span>
+                    </div>
+                </div>
+                <div class="text-sm text-gray-500">
+                    #{{ p.id }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-8 text-gray-500">
+        <svg class="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+        </svg>
+        <p>No petitions have been created yet.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Top petitions by signatures -->
+<div class="bg-white rounded-lg shadow-md p-6">
+    <h2 class="text-2xl font-semibold text-gray-900 mb-4">Most Popular Petitions</h2>
+    {% if top and top|length > 0 %}
+    <div class="space-y-4">
+        {% for row in top %}
+        {% set p = row[0] %}
+        {% set c = row[1] %}
+        <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+            <div class="flex justify-between items-start">
+                <div class="flex-1">
+                    <a href="/petitions/{{ p.id }}"
+                       class="text-lg font-medium text-primary-600 hover:text-primary-700 transition-colors">
+                        {{ p.title }}
+                    </a>
+                    <div class="mt-1 flex items-center space-x-2">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                    {% if p.status == 'open' %}bg-green-100 text-green-800
+                    {% elif p.status == 'closed' %}bg-red-100 text-red-800
+                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                  {{ p.status }}
+                </span>
+                        <span class="text-sm text-gray-500">{{ c }} signatures</span>
+                    </div>
+                </div>
+                <div class="text-sm text-gray-500">
+                    #{{ p.id }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-8 text-gray-500">
+        <svg class="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+        </svg>
+        <p>No signatures have been collected yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

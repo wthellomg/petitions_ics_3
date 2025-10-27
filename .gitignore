@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.idea/
+.cursor/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite
+*.db
+.env
