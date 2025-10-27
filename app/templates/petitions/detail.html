@@ -7,14 +7,13 @@
             <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ item.title }}</h1>
             <div class="flex items-center space-x-4">
                 <span class="text-sm text-gray-500">Petition #{{ item.id }}</span>
-                <!-- AFTER -->
-                <span class="... {% if item.status == 'open' %}bg-green-100 text-green-800
-{% elif item.status == 'closed' %}bg-red-100 text-red-800
-{% else %}bg-gray-100 text-gray-800{% endif %}">
-                    {{ item.status }}
-                </span>
+                <!-- Status badge -->
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {% if item.status == 'open' %}bg-green-100 text-green-800{% elif item.status == 'closed' %}bg-red-100 text-red-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+          {{ item.status }}
+        </span>
             </div>
         </div>
+
         {% if request.session.get('role') == 'admin' %}
         <div class="flex space-x-2">
             <a href="/petitions/{{ item.id }}/edit"
@@ -69,14 +68,14 @@
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {% if s.user_id %}
                     <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                    User #{{ s.user_id }}
-                  </span>
+            User #{{ s.user_id }}
+          </span>
                     {% else %}
                     <span class="text-gray-400">-</span>
                     {% endif %}
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ s.created_at.strftime('%Y-%m-%d %H:%M')
-                    if s.created_at else '-' }}
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {{ s.created_at.strftime('%Y-%m-%d %H:%M') if s.created_at else '-' }}
                 </td>
             </tr>
             {% endfor %}
@@ -99,6 +98,11 @@
 <div class="bg-white rounded-lg shadow-md p-6 mb-8">
     <h3 class="text-xl font-semibold text-gray-900 mb-4">Sign This Petition</h3>
 
+    {% if item.status == 'closed' %}
+    <p class="text-red-700 bg-red-50 border border-red-200 rounded-lg p-4">
+        <strong>This petition is closed.</strong> No more signatures are accepted.
+    </p>
+    {% else %}
     {% if request.session.get('user_id') %}
     <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
         <p class="text-sm text-blue-800">
@@ -135,6 +139,7 @@
             Login to Sign
         </a>
     </div>
+    {% endif %}
     {% endif %}
 </div>
 

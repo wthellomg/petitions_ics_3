@@ -2,9 +2,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, HTTPException, status, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import func
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
-
 from app.db.session import get_db
 from app.models.petition import Petition, PetitionStatus
 from app.models.user import User
@@ -51,18 +50,24 @@ def is_valid_status_transition(current: str, new: str) -> bool:
 @router.get("/", response_class=HTMLResponse)
 def list_petitions(
         request: Request,
-        db: DbDep,
-        status: str | None = Query(default="open", description="Filter by status"),
-        q: str | None = Query(default=None, description="Search by title substring"),
+        db: Annotated[Session, Depends(get_db)],
+        status: str | None = Query(default=None, description="Filter by status (open|closed)"),
+        q: str | None = Query(default=None, description="Search in title and description"),
 ):
     query = db.query(Petition)
     if status:
         query = query.filter(Petition.status == status)
-        if q:
-            query = query.filter(Petition.title.ilike(f"%{q}%"))
-        items = query.order_by(Petition.id.desc()).all()
-        return templates.TemplateResponse("petitions/list.html",
-                                          {"request": request, "items": items, "status": status, "q": q})
+    if q:
+        like = f"%{q}%"
+        query = query.filter(
+            func.lower(Petition.title).ilike(func.lower(like)) |
+            func.lower(Petition.description).ilike(func.lower(like))
+        )
+    items = query.order_by(Petition.id.desc()).all()
+    return templates.TemplateResponse(
+        "petitions/list.html",
+        {"request": request, "items": items, "status": status, "q": q}
+    )
 
 
 @router.get("/new", response_class=HTMLResponse)
@@ -180,12 +185,18 @@ def api_delete(petition_id: int, db: DbDep):
 
 @router.post("/{petition_id}/sign")
 def sign_petition(petition_id: int, request: Request, db: DbDep):
+    # NOTE: must be logged in to sign
     user = require_user_session(request, db)
 
     petition = db.get(Petition, petition_id)
     if not petition:
         raise HTTPException(status_code=404, detail="Not found")
 
+    # NOTE: disallow signing closed petitions
+    if petition.status == PetitionStatus.closed.value:
+        raise HTTPException(status_code=400, detail="This petition is closed and cannot be signed.")
+
+    # NOTE: prevent duplicate signatures by the same user
     existing = (
         db.query(Signature)
         .filter(Signature.petition_id == petition.id, Signature.user_id == user.id)
@@ -194,14 +205,13 @@ def sign_petition(petition_id: int, request: Request, db: DbDep):
     if existing:
         return RedirectResponse(url=f"/petitions/{petition_id}?dup=1", status_code=status.HTTP_303_SEE_OTHER)
 
-    try:
-        sig = Signature(petition_id=petition.id, user_id=user.id, signer_name=user.full_name or user.email)
-        db.add(sig)
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        return RedirectResponse(url=f"/petitions/{petition_id}?dup=1", status_code=status.HTTP_303_SEE_OTHER)
-
+    sig = Signature(
+        petition_id=petition.id,
+        user_id=user.id,
+        signer_name=user.full_name or user.email,
+    )
+    db.add(sig)
+    db.commit()
     return RedirectResponse(url=f"/petitions/{petition_id}", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -214,20 +224,23 @@ def api_list_signatures(petition_id: int, db: DbDep):
 
 
 @router.post("/{petition_id}/api/signatures", response_model=SignatureOut)
-def api_create_signature(petition_id: int, db: DbDep, signer_name: str = Form(...), email: str = Form("")):
+def api_create_signature(petition_id: int, request: Request, db: DbDep, signer_name: str = Form(...),
+                         email: str = Form("")):
+    user = require_user_session(request, db)
     petition = db.get(Petition, petition_id)
     if not petition:
         raise HTTPException(status_code=404, detail="Not found")
 
-    user = None
-    if email:
-        user = db.query(User).filter(User.email == email).first()
-        if not user:
-            user = User(email=email, full_name=signer_name or "Unnamed", role="user")
-            db.add(user)
-            db.flush()
+    # NOTE: disallow signing closed petitions
+    if petition.status == PetitionStatus.closed.value:
+        raise HTTPException(status_code=400, detail="This petition is closed and cannot be signed.")
 
-    sig = Signature(petition_id=petition_id, user_id=(user.id if user else None), signer_name=signer_name)
+    # NOTE: one-signature-per-user guard
+    dup = db.query(Signature).filter(Signature.petition_id == petition_id, Signature.user_id == user.id).first()
+    if dup:
+        raise HTTPException(status_code=400, detail="You have already signed this petition.")
+
+    sig = Signature(petition_id=petition_id, user_id=user.id, signer_name=user.full_name or user.email)
     db.add(sig)
     db.commit()
     db.refresh(sig)
