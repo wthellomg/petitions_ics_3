@@ -6,7 +6,7 @@
         <div class="flex-1">
             <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ item.title }}</h1>
             <div class="flex items-center space-x-4">
-                <span class="text-sm text-gray-500">Petition #{{ item.id }}</span>
+                <span class="text-sm text-gray-500">Petition #{{ item._id }}</span>
                 <!-- Status badge -->
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {% if item.status == 'open' %}bg-green-100 text-green-800{% elif item.status == 'closed' %}bg-red-100 text-red-800{% else %}bg-gray-100 text-gray-800{% endif %}">
           {{ item.status }}
@@ -16,11 +16,11 @@
 
         {% if request.session.get('role') == 'admin' %}
         <div class="flex space-x-2">
-            <a href="/petitions/{{ item.id }}/edit"
+            <a href="/petitions/{{ item._id }}/edit"
                class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors">
                 Edit
             </a>
-            <form action="/petitions/{{ item.id }}/delete" method="post" class="inline">
+            <form action="/petitions/{{ item._id }}/delete" method="post" class="inline">
                 <button type="submit"
                         class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
                         onclick="return confirm('Are you sure you want to delete this petition?')">
@@ -63,7 +63,7 @@
             <tbody class="bg-white divide-y divide-gray-200">
             {% for s in signatures %}
             <tr class="hover:bg-gray-50 transition-colors">
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">#{{ s.id }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">#{{ s._id }}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ s.signer_name }}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {% if s.user_id %}
@@ -110,7 +110,7 @@
         </p>
     </div>
 
-    <form action="/petitions/{{ item.id }}/sign" method="post">
+    <form action="/petitions/{{ item._id }}/sign" method="post">
         <button type="submit"
                 class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

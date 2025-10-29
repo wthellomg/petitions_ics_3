@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="max-w-2xl mx-auto">
-    <h1 class="text-3xl font-bold text-gray-900 mb-8">Edit Petition #{{ item.id }}</h1>
+    <h1 class="text-3xl font-bold text-gray-900 mb-8">Edit Petition #{{ item._id }}</h1>
 
     <div class="bg-white rounded-lg shadow-md p-6">
-        <form action="/petitions/{{ item.id }}/edit" method="post" class="space-y-6">
+        <form action="/petitions/{{ item._id }}/edit" method="post" class="space-y-6">
             <div>
                 <label for="title" class="block text-sm font-medium text-gray-700 mb-2">Petition Title</label>
                 <input type="text" id="title" name="title" value="{{ item.title }}" required minlength="3"

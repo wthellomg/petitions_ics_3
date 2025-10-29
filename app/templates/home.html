@@ -5,7 +5,7 @@
     <h1 class="text-4xl font-bold text-gray-900 mb-4">Petitions Information System</h1>
     <p class="text-xl text-gray-600 max-w-3xl mx-auto">
         A democratic platform where citizens can create petitions and support causes they believe in.
-        All content is server-rendered for optimal performance and accessibility.
+        Now powered by MongoDB for better scalability and flexibility!
     </p>
 </div>
 
@@ -86,7 +86,7 @@
         <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
             <div class="flex justify-between items-start">
                 <div class="flex-1">
-                    <a href="/petitions/{{ p.id }}"
+                    <a href="/petitions/{{ p._id }}"
                        class="text-lg font-medium text-primary-600 hover:text-primary-700 transition-colors">
                         {{ p.title }}
                     </a>
@@ -100,7 +100,7 @@
                     </div>
                 </div>
                 <div class="text-sm text-gray-500">
-                    #{{ p.id }}
+                    #{{ p._id }}
                 </div>
             </div>
         </div>
@@ -128,7 +128,7 @@
         <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
             <div class="flex justify-between items-start">
                 <div class="flex-1">
-                    <a href="/petitions/{{ p.id }}"
+                    <a href="/petitions/{{ p._id }}"
                        class="text-lg font-medium text-primary-600 hover:text-primary-700 transition-colors">
                         {{ p.title }}
                     </a>
@@ -143,7 +143,7 @@
                     </div>
                 </div>
                 <div class="text-sm text-gray-500">
-                    #{{ p.id }}
+                    #{{ p._id }}
                 </div>
             </div>
         </div>

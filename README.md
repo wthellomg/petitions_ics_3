@@ -1,76 +1,32 @@
-# Petitions ICS - ІС "Подоча петицій"
+# Petitions ICS 3 – MongoDB edition
 
-Веб-застосунок для створення та підтримки електронних петицій, розроблений з використанням FastAPI та SQLAlchemy ORM.
+This project continues development of the web application started in Lab 1 (Petitions ICS) and extended in Lab 2.  
+The primary goal of this edition is to migrate the backend database to **MongoDB** and demonstrate MongoDB-specific
+capabilities using the `pymongo` library.
 
-## Опис функціональності
+## Main differences from previous versions
 
-### Основні можливості
+- Switched from SQL relational storage to **MongoDB** (document-oriented model)
+- Full data migration from the previous SQLite database (`old_data.db`) to MongoDB
+- Added **full-text search** across petition titles and descriptions (MongoDB text index)
+- Added **pagination** using cursors: `find().skip().limit()`
+- Introduced direct MongoDB access using **pymongo** (no ORM for new features)
+- Preserved all existing core features:
+    - user authentication and admin privileges
+    - creating and editing petitions
+    - signing with per-user signature restriction
+    - statistics and popularity listings
 
-**Система автентифікації та авторизації:**
-- Реєстрація нових користувачів
-- Вхід в систему з email та паролем
-- Дві ролі користувачів: адміністратор та звичайний користувач
-- Перший зареєстрований користувач автоматично отримує права адміністратора
-- Безпечне зберігання паролів з використанням bcrypt_sha256
+## Additional scripts included
 
-**Управління петиціями:**
-- Перегляд списку петицій з можливістю фільтрації за статусом (відкрита/закрита)
-- Пошук петицій за назвою
-- Створення нових петицій (доступно лише авторизованим користувачам)
-- Перегляд детальної інформації про петицію включно з усіма підписами
-- Редагування петицій (лише для адміністраторів)
-- Видалення петицій (лише для адміністраторів)
-- Зміна статусу петиції (лише для адміністраторів)
+- `scripts/migrate_sqlite_to_mongo.py`  
+  Migrates users, petitions and signatures from SQLite into MongoDB with id consistency
+- `scripts/pymongo_petitions_demo.py`  
+  CRUD demonstration on demo collections using plain pymongo
+- `scripts/seed_mongo_petitions.py`  
+  Optional data generator for pagination and search testing
 
-**Система підписів:**
-- Підписання петицій авторизованими користувачами
-- Захист від повторного підписання однієї петиції одним користувачем
-- Перегляд списку всіх підписів під петицією
-- Відображення кількості підписів
+---
 
-**Головна сторінка:**
-- Статистика платформи (загальна кількість користувачів, петицій, підписів)
-- Список останніх створених петицій
-- Топ найпопулярніших петицій за кількістю підписів
-
-**RESTful API:**
-- Повний CRUD для петицій через API endpoints
-- Отримання списку підписів через API
-- Створення підписів через API
-- Інтерактивна документація Swagger UI доступна за адресою /api-docs
-
-## Технічний стек
-
-- FastAPI - веб-фреймворк для створення API
-- SQLAlchemy 2.0 - ORM для роботи з базою даних
-- SQLite - реляційна база даних
-- Jinja2 - шаблонізатор для серверного рендерингу HTML
-- Tailwind CSS - CSS фреймворк для стилізації
-- Pydantic - валідація даних
-- Passlib - хешування паролів
-- Starlette SessionMiddleware - управління сесіями
-
-## Структура бази даних
-
-### Таблиця users
-- id (первинний ключ)
-- email (унікальний)
-- full_name
-- role (admin/user)
-- password_hash
-- created_at
-
-### Таблиця petitions
-- id (первинний ключ)
-- title
-- description
-- status (open/closed)
-- author_id (зовнішній ключ на users)
-- created_at
-
-### Таблиця signatures
-- id (первинний ключ)
-- petition_id (зовнішній ключ на petitions)
-- user_id (зовнішній ключ на users, nullable)
-- signer_name
-- created_at
+This version keeps the original purpose of the project while demonstrating the advantages of a schemaless database,
+indexed text search, flexible queries and efficient cursor-based data retrieval in MongoDB.
